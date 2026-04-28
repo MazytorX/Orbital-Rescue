@@ -1,0 +1,34 @@
+image: node:22-alpine
+
+stages:
+  - build
+  - deploy
+
+# ── Build ────────────────────────────────────────────────────────────────────
+build:
+  stage: build
+  script:
+    - npm ci
+    # CI_PROJECT_NAME = nom du dépôt GitLab (ex: orbital-rescue)
+    # Cela donne la base URL  /orbital-rescue/  pour les assets
+    - VITE_BASE_URL="/${CI_PROJECT_NAME}/" npm run build
+    # GitLab Pages attend les fichiers dans un dossier nommé "public"
+    - mv dist public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+# ── Deploy ───────────────────────────────────────────────────────────────────
+pages:
+  stage: deploy
+  script:
+    - echo "Deploying to GitLab Pages..."
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs:
+    - build
